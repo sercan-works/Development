@@ -1,0 +1,80 @@
+# =====================================================================
+# GÖREV TANIMLARI
+# Her görev bir ajana atanır (agent: alanı agents.yaml'daki anahtarla eşleşir).
+# context: alanı görevler arası bilgi akışını sağlar.
+# human_input: true -> CrewAI o görev biter bitmez terminalden onay ister.
+# =====================================================================
+
+competitor_analysis_task:
+  description: >
+    {product_name} adlı mobil uygulamanın rakip analizini yap.
+    Sektör: {topic}. Hedef kitle: {target_audience}.
+
+    Şu adımları izle:
+      1. En az 3 doğrudan rakibi belirle (isim + kısa açıklama).
+      2. Her rakibin güçlü ve zayıf yönlerini (özellikler, fiyat, UX, kullanıcı
+         yorumları) maddele.
+      3. {product_name} için 3 adet farklılaşma fırsatı öner.
+      4. Bu hafta için 1 adet "kazanan" içerik açısı (content angle) belirle.
+  expected_output: >
+    Markdown formatında, başlıkları olan kısa bir rapor:
+    ## Rakipler
+    ## Güçlü/Zayıf Yönler
+    ## Farklılaşma Fırsatları
+    ## Bu Haftanın Kazanan İçerik Açısı
+  agent: market_analyst
+
+instagram_post_creation_task:
+  description: >
+    Pazar analizi raporundaki "Bu Haftanın Kazanan İçerik Açısı"nı kullanarak
+    {product_name} için tek bir Instagram gönderisi hazırla.
+
+    Çıktın MUTLAKA şu yapıyı izlemeli:
+      - CAPTION: 600 karakteri aşmayan, ilgi çekici bir açılış cümlesiyle
+        başlayan Türkçe metin. 1-3 emoji kullanılabilir.
+      - HASHTAGS: 10-15 adet, karışık (Türkçe + İngilizce), spam'den kaçınan.
+      - CTA: Net bir aksiyon çağrısı (örn. "Linkteki bağlantıdan indir").
+      - IMAGE_URL: Gönderiyle uyumlu, internette erişilebilir bir görsel URL'si
+        öner (gerçek bir CDN/Unsplash linki kullanabilirsin).
+  expected_output: >
+    Aşağıdaki anahtarları içeren tek bir düz-metin blok:
+
+    CAPTION:
+    <metin>
+
+    HASHTAGS:
+    <#etiket1 #etiket2 ...>
+
+    CTA:
+    <çağrı>
+
+    IMAGE_URL:
+    <https://...>
+  agent: social_media_copywriter
+  context:
+    - competitor_analysis_task
+  # ---- HUMAN-IN-THE-LOOP ----
+  # Bu görev bittiğinde CrewAI duracak ve terminalden onayınızı isteyecek.
+  human_input: true
+
+instagram_publish_task:
+  description: >
+    Bir önceki görevin (instagram_post_creation_task) çıktısını al.
+
+    1. CAPTION + HASHTAGS + CTA metnini tek bir "caption" string'inde birleştir
+       (aralarına iki satır boşluk koy).
+    2. IMAGE_URL'i ayıkla.
+    3. `publish_instagram_post` aracını çağırarak gönderiyi yayınla.
+    4. Dönen post ID'sini ve kısa bir başarı/başarısızlık özetini raporla.
+
+    Kullanıcı bir önceki adımda metni reddetti veya değişiklik istediyse, yeni
+    metni kullan. Asla araç çağrısı yapmadan "yayınlandı" deme.
+  expected_output: >
+    Markdown formatında kısa rapor:
+    - Yayın Durumu: BAŞARILI / BAŞARISIZ
+    - Instagram Post ID: <id veya "-">
+    - Yayınlanan Caption (ilk 200 karakter):
+    - Sonraki Adım Önerisi: <1-2 cümle>
+  agent: marketing_strategist
+  context:
+    - instagram_post_creation_task
